@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Profile",
+      "description": "User profile with bio, avatar, and other user details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique Firebase Auth user ID." },
+        "displayName": { "type": "string", "description": "The display name of the user." },
+        "email": { "type": "string", "description": "The user's registered email address." },
+        "photoURL": { "type": "string", "description": "URL of the user's avatar image." },
+        "bio": { "type": "string", "description": "Short bio or slogan." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "concerts": {
+      "title": "Concert",
+      "description": "A concert or spectacle live record attended by an user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the concert entry." },
+        "userId": { "type": "string", "description": "The creator's UID." },
+        "userDisplayName": { "type": "string", "description": "Creators display name." },
+        "userPhotoURL": { "type": "string", "description": "Creators avatar." },
+        "artistName": { "type": "string", "description": "Name of the artist or band." },
+        "eventName": { "type": "string", "description": "Optional name of the show/event." },
+        "date": { "type": "string", "description": "Date of the event." },
+        "venue": { "type": "string", "description": "Venue name." },
+        "city": { "type": "string", "description": "City of the show." },
+        "country": { "type": "string", "description": "Country of the show." },
+        "type": { "type": "string", "enum": ["concert", "festival", "theatre", "spectacle", "dj_set", "comedy_show", "other"] },
+        "rating": { "type": "number", "description": "Global rating out of 5 stars." },
+        "ratingAmbiance": { "type": "number", "description": "Rating out of 5 for ambiance." },
+        "ratingScenography": { "type": "number", "description": "Rating out of 5 for lights/visuals/scenography." },
+        "ratingSound": { "type": "number", "description": "Rating out of 5 for sound quality." },
+        "ratingPerformance": { "type": "number", "description": "Rating out of 5 for stage performance." },
+        "ratingVenue": { "type": "number", "description": "Rating out of 5 for venue facilities." },
+        "review": { "type": "string", "description": "User's textual review writeup." },
+        "photos": { "type": "array", "description": "List of URLs of uploaded memories images." },
+        "videos": { "type": "array", "description": "List of URLs of uploaded short video clips." },
+        "ticketUrl": { "type": "string", "description": "Ticket image or proof URL." },
+        "isTicketPrivate": { "type": "boolean", "description": "Whether the ticket is protected/hidden from others." },
+        "setlist": { "type": "array", "description": "Setlist songs/tracks played." },
+        "companions": { "type": "array", "description": "List of friends accompanying." },
+        "tags": { "type": "array", "description": "Dynamic categories, tags like premium, incredible, pit, vip." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "artistName", "date", "venue", "city", "rating"]
+    },
+    "upcoming_events": {
+      "title": "Upcoming Event",
+      "description": "An upcoming/future live experience with ticket countdown.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "artistName": { "type": "string" },
+        "date": { "type": "string" },
+        "venue": { "type": "string" },
+        "city": { "type": "string" },
+        "ticketUrl": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["preve", "ticket_bought", "wishlist"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "artistName", "date", "venue", "status"]
+    },
+    "lists": {
+      "title": "Custom List",
+      "description": "A user-created custom list of live events or recommendations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "concertIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title"]
+    },
+    "likes": {
+      "title": "Like",
+      "description": "A like on a concert review or entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Format: userId_concertId" },
+        "userId": { "type": "string" },
+        "concertId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "concertId"]
+    },
+    "comments": {
+      "title": "Comment",
+      "description": "A reply or comment on another's concert post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userDisplayName": { "type": "string" },
+        "userPhotoURL": { "type": "string" },
+        "concertId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "concertId", "text"]
+    },
+    "follows": {
+      "title": "Follow",
+      "description": "A user following another user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Format: followerId_followingId" },
+        "followerId": { "type": "string" },
+        "followingId": { "type": "string" },
+        "followerName": { "type": "string" },
+        "followingName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "followerId", "followingId"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "users",
+      "description": "User profile document."
+    },
+    "concerts/{concertId}": {
+      "schema": "concerts",
+      "description": "Concert experience log document."
+    },
+    "upcoming_events/{eventId}": {
+      "schema": "upcoming_events",
+      "description": "Planned upcoming event."
+    },
+    "lists/{listId}": {
+      "schema": "lists",
+      "description": "Custom playlist of concert logs."
+    },
+    "likes/{likeId}": {
+      "schema": "likes",
+      "description": "Review likes."
+    },
+    "comments/{commentId}": {
+      "schema": "comments",
+      "description": "Structured commentary."
+    },
+    "follows/{followId}": {
+      "schema": "follows",
+      "description": "Social feed mapping."
+    }
+  }
+}

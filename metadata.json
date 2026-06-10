@@ -1,0 +1,6 @@
+{
+  "name": "ShowStars",
+  "description": "L'expérience live complète : de vos plus beaux souvenirs de spectacles à vos futures explorations.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

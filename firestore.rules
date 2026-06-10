@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Validations
+
+    function isValidUser(data) {
+      return data.uid is string && 
+             data.displayName is string && 
+             data.displayName.size() <= 100 &&
+             data.email is string &&
+             data.email.size() <= 150;
+    }
+
+    function isValidConcert(data) {
+      return data.id is string &&
+             data.userId is string &&
+             data.artistName is string &&
+             data.artistName.size() <= 100 &&
+             data.venue is string &&
+             data.venue.size() <= 150 &&
+             data.city is string &&
+             data.city.size() <= 100 &&
+             data.country is string &&
+             data.country.size() <= 100 &&
+             data.rating is number &&
+             data.rating >= 0 &&
+             data.rating <= 5;
+    }
+
+    function isValidUpcoming(data) {
+      return data.id is string &&
+             data.userId is string &&
+             data.artistName is string &&
+             data.artistName.size() <= 100 &&
+             data.venue is string &&
+             data.venue.size() <= 150 &&
+             data.status is string &&
+             (data.status == 'prevu' || data.status == 'ticket_bought' || data.status == 'wishlist');
+    }
+
+    function isValidList(data) {
+      return data.id is string &&
+             data.userId is string &&
+             data.title is string &&
+             data.title.size() <= 100;
+    }
+
+    function isValidLike(data) {
+      return data.id is string &&
+             data.userId is string &&
+             data.concertId is string;
+    }
+
+    function isValidComment(data) {
+      return data.id is string &&
+             data.userId is string &&
+             data.concertId is string &&
+             data.text is string &&
+             data.text.size() <= 1000;
+    }
+
+    function isValidFollow(data) {
+      return data.id is string &&
+             data.followerId is string &&
+             data.followingId is string;
+    }
+
+    // Rules for each collection
+    
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming()) && (!('createdAt' in incoming()) || (incoming().createdAt is string && incoming().createdAt.size() <= 100));
+      allow update: if isOwner(userId) && isValidUser(incoming()) && incoming().uid == userId && (!('uid' in existing()) || incoming().uid == existing().uid) && (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 100));
+      allow delete: if isOwner(userId);
+    }
+
+    match /concerts/{concertId} {
+      allow get: if isSignedIn() && (!existing().get('isPrivate', false) || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (!resource.data.get('isPrivate', false) || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidConcert(incoming()) && incoming().createdAt is string && incoming().createdAt.size() <= 100;
+      allow update: if isSignedIn() && isOwner(existing().userId) && isOwner(incoming().userId) && isValidConcert(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /upcoming_events/{eventId} {
+      allow get, list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidUpcoming(incoming()) && incoming().createdAt is string && incoming().createdAt.size() <= 100;
+      allow update: if isSignedIn() && isOwner(existing().userId) && isOwner(incoming().userId) && isValidUpcoming(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /lists/{listId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidList(incoming()) && incoming().createdAt is string && incoming().createdAt.size() <= 100;
+      allow update: if isSignedIn() && isOwner(existing().userId) && isOwner(incoming().userId) && isValidList(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /likes/{likeId} {
+      allow read: if isSignedIn();
+      // Ensure the target concert exists before liking (relational validation)
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidLike(incoming()) && exists(/databases/$(database)/documents/concerts/$(incoming().concertId));
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /comments/{commentId} {
+      allow read: if isSignedIn();
+      // Ensure the target concert exists before commenting (relational validation)
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidComment(incoming()) && exists(/databases/$(database)/documents/concerts/$(incoming().concertId)) && incoming().createdAt is string && incoming().createdAt.size() <= 100;
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /follows/{followId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(incoming().followerId) && isValidFollow(incoming()) && incoming().createdAt is string && incoming().createdAt.size() <= 100;
+      allow delete: if isSignedIn() && isOwner(existing().followerId);
+    }
+  }
+}
